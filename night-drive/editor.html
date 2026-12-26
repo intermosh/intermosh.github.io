@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Night Drive Studio v1.0.0 — Live Parameter & Config Editor</title>
+    <style>
+      :root {
+        --bg: #0b0e0d;
+        --panel: #111614;
+        --panel-2: #161c19;
+        --border: rgba(168, 208, 178, 0.12);
+        --border-strong: rgba(168, 208, 178, 0.24);
+        --text: #e6efe8;
+        --text-dim: #8ea394;
+        --accent: #68d89b;
+        --accent-soft: rgba(104, 216, 155, 0.14);
+        --warn: #e8b868;
+        --radius: 8px;
+        --font: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 13px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 1fr 460px;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Left live preview pane */
+      .stage-pane {
+        display: flex;
+        flex-direction: column;
+        background: #050706;
+        border-right: 1px solid var(--border);
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .stage-toolbar {
+        height: 46px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+
+      .stage-subbar {
+        min-height: 36px;
+        padding: 4px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: #0d1210;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+        flex-wrap: wrap;
+      }
+
+      .subbar-group {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        flex-wrap: wrap;
+      }
+
+      .subbar-label {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-dim);
+        margin-right: 2px;
+      }
+
+      .chip-btn {
+        background: var(--panel-2);
+        color: var(--text-dim);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        padding: 3px 4px;
+        font-family: var(--font);
+        font-size: 10px;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+
+      .chip-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+
+      .chip-btn.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border-color: rgba(104, 216, 155, 0.42);
+      }
+
+      .chip-btn.nuke-active {
+        background: rgba(235, 92, 62, 0.18);
+        color: #ff9c7d;
+        border-color: rgba(235, 108, 72, 0.52);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #4e6354;
+        box-shadow: 0 0 0 3px rgba(104, 216, 155, 0.08);
+        transition: background 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .status-dot.ready {
+        background: var(--accent);
+        box-shadow: 0 0 10px rgba(104, 216, 155, 0.55);
+      }
+
+      .toolbar-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+
+      .segmented {
+        display: inline-flex;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 2px;
+        gap: 2px;
+      }
+
+      .segmented button {
+        background: transparent;
+        border: none;
+        color: var(--text-dim);
+        font-family: var(--font);
+        font-size: 11.5px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .segmented button:hover {
+        color: var(--text);
+      }
+
+      .segmented button.active {
+        background: var(--panel-2);
+        color: var(--accent);
+      }
+
+      .btn {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: border-color 0.15s, background 0.15s, color 0.15s;
+        white-space: nowrap;
+      }
+
+      .btn:hover {
+        border-color: var(--border-strong);
+        background: #1c2420;
+      }
+
+      .btn-primary {
+        background: var(--accent-soft);
+        border-color: rgba(104, 216, 155, 0.38);
+        color: #bdf5d5;
+      }
+
+      .btn-primary:hover {
+        background: rgba(104, 216, 155, 0.24);
+        border-color: var(--accent);
+      }
+
+      .stage-viewport {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        overflow: hidden;
+        position: relative;
+        background: radial-gradient(circle at 50% 45%, #111915 0%, #050706 75%);
+      }
+
+      .frame-shell {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        background: #000;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+        transition: width 0.2s ease, height 0.2s ease;
+      }
+
+      .frame-shell.aspect-photo {
+        width: min(100%, calc((100vh - 142px) * 921 / 1120));
+        height: min(100%, calc((100vw - 500px) * 1120 / 921));
+      }
+
+      .frame-shell.aspect-wide {
+        width: min(100%, calc((100vh - 142px) * 16 / 9));
+        height: min(100%, calc((100vw - 500px) * 9 / 16));
+      }
+
+      .frame-shell.aspect-retro {
+        width: min(100%, calc((100vh - 142px) * 4 / 3));
+        height: min(100%, calc((100vw - 500px) * 3 / 4));
+      }
+
+      iframe#gameFrame {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+        background: #000;
+      }
+
+      .stage-footer {
+        height: 30px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: var(--text-dim);
+        background: var(--panel);
+        border-top: 1px solid var(--border);
+        flex-shrink: 0;
+        gap: 10px;
+      }
+
+      .telemetry-pill {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: #b7d7c3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      kbd {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--text);
+      }
+
+      /* Right Inspector Pane */
+      .inspector-pane {
+        display: flex;
+        flex-direction: column;
+        background: var(--panel);
+        min-height: 0;
+        min-width: 0;
+      }
+
+      .inspector-top {
+        padding: 12px 14px 10px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .preset-select,
+      .field-select,
+      .search-input {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 9px;
+        font-family: var(--font);
+        font-size: 12px;
+        outline: none;
+      }
+
+      .preset-select {
+        flex: 1;
+        min-width: 0;
+        cursor: pointer;
+      }
+
+      .field-select {
+        padding: 4px 7px;
+        font-size: 11.5px;
+        cursor: pointer;
+      }
+
+      .preset-select:focus,
+      .field-select:focus,
+      .search-input:focus {
+        border-color: var(--accent);
+      }
+
+      .action-bar {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .action-bar .btn {
+        justify-content: center;
+        padding: 7px 8px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 1px;
+        padding: 8px 4px 0;
+        border-bottom: 1px solid var(--border);
+        overflow-x: hidden;
+        flex-shrink: 0;
+        scrollbar-width: none;
+      }
+
+      .tabs::-webkit-scrollbar {
+        display: none;
+      }
+
+      .tab-btn {
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: var(--text-dim);
+        font-family: var(--font);
+        font-size: 11.5px;
+        font-weight: 500;
+        padding: 6px 1px 9px;
+        min-width: 0;
+        font-size: 10px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: color 0.15s, border-color 0.15s;
+      }
+
+      .tab-btn:hover {
+        color: var(--text);
+      }
+
+      .tab-btn.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+      }
+
+      .controls-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 14px 24px;
+      }
+
+      .group-card {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }
+
+      .group-title {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-dim);
+        margin: 0 0 10px;
+      }
+
+      .field-row {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 6px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.035);
+      }
+
+      .field-row:first-of-type {
+        border-top: none;
+        padding-top: 0;
+      }
+
+      .field-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .field-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text);
+        font-size: 12.5px;
+      }
+
+      .dirty-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--warn);
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+
+      .field-row.dirty .dirty-dot {
+        opacity: 1;
+      }
+
+      .field-right {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .num-input {
+        width: 68px;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 2px 5px;
+        text-align: right;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        outline: none;
+      }
+
+      .num-input:focus {
+        border-color: var(--accent);
+      }
+
+      .unit-tag {
+        font-size: 10.5px;
+        color: var(--text-dim);
+        min-width: 22px;
+      }
+
+      .reset-mini {
+        background: transparent;
+        border: none;
+        color: var(--text-dim);
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 4px;
+        font-size: 11px;
+        opacity: 0.45;
+      }
+
+      .reset-mini:hover {
+        opacity: 1;
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      input[type='range'].slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.11);
+        outline: none;
+        cursor: pointer;
+      }
+
+      input[type='range'].slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--accent);
+        border: 2px solid #0b110e;
+        box-shadow: 0 0 0 1px rgba(104, 216, 155, 0.45);
+        cursor: pointer;
+        transition: transform 0.1s;
+      }
+
+      input[type='range'].slider::-webkit-slider-thumb:hover {
+        transform: scale(1.16);
+      }
+
+      .color-control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      input[type='color'].color-swatch {
+        width: 34px;
+        height: 24px;
+        padding: 0;
+        border: 1px solid var(--border-strong);
+        border-radius: 4px;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .hex-code {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--text-dim);
+        text-transform: uppercase;
+      }
+
+      .toggle-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 36px;
+        height: 20px;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .switch-track {
+        position: absolute;
+        inset: 0;
+        background: #232b27;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .switch-track::after {
+        content: '';
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        left: 2px;
+        top: 2px;
+        border-radius: 50%;
+        background: #b9c9be;
+        transition: transform 0.2s, background 0.2s;
+      }
+
+      .switch input:checked + .switch-track {
+        background: rgba(104, 216, 155, 0.28);
+        border-color: var(--accent);
+      }
+
+      .switch input:checked + .switch-track::after {
+        transform: translateX(16px);
+        background: var(--accent);
+      }
+
+      /* JSON Drawer Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.68);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        padding: 20px;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal-card {
+        width: min(720px, 100%);
+        max-height: 85vh;
+        background: var(--panel);
+        border: 1px solid var(--border-strong);
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.8);
+      }
+
+      .modal-head {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .json-editor {
+        width: 100%;
+        height: 440px;
+        background: #080b0a;
+        color: #bcebd0;
+        border: none;
+        padding: 14px;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.48;
+        resize: vertical;
+        outline: none;
+      }
+
+      .modal-foot {
+        padding: 10px 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: #17231c;
+        color: #d6fae6;
+        border: 1px solid rgba(104, 216, 155, 0.4);
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s, transform 0.2s;
+        z-index: 80;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      .brand-short { display: none; }
+      @media (max-width: 600px) {
+        .brand-long { display: none; }
+        .brand-short { display: inline; }
+        .stage-toolbar { padding: 0 7px; gap: 4px; }
+        .toolbar-group { gap: 3px; }
+        .segmented button { padding: 4px 4px; font-size: 10px; }
+        .stage-toolbar .btn { padding: 5px 5px; font-size: 10px; }
+        .stage-subbar { padding: 4px 7px; }
+        .inspector-top { padding: 10px 8px; }
+        .action-bar { gap: 4px; }
+        .action-bar .btn { padding: 7px 3px; font-size: 10px; }
+      }
+      @media (max-width: 1040px) {
+        .app {
+          grid-template-columns: 1fr;
+          grid-template-rows: minmax(380px, 52vh) minmax(280px, 1fr);
+          overflow-y: auto;
+        }
+        .stage-pane {
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Live Game Viewport -->
+      <section class="stage-pane">
+        <div class="stage-toolbar">
+          <div class="brand">
+            <span id="syncDot" class="status-dot"></span>
+            <span class="brand-long">NIGHT DRIVE STUDIO <span style="opacity:.65">v1.0.0</span></span><span class="brand-short" title="Night Drive Studio v1.0.0">NDS v1.0.0</span>
+          </div>
+          <div class="toolbar-group">
+            <div class="segmented" id="aspectSwitch" title="Preview framing">
+              <button data-aspect="full" class="active">Full</button>
+              <button data-aspect="photo" title="Encuadre de referencia 9:11">9:11</button>
+              <button data-aspect="wide">16:9</button>
+              <button data-aspect="retro">4:3</button>
+            </div>
+            <a class="btn" id="openGame" href="./index.html" target="_blank" rel="noopener" title="Abrir el modo seleccionado con config.json guardado">JUGAR ↗</a>
+            <a class="btn" href="./ayuda.html" target="_blank" rel="noopener" title="Guía rápida">?</a>
+            <button class="btn" id="btnFocusGame" title="Click to drive inside preview with WASD" aria-label="Enfocar vista para jugar">WASD</button>
+            <button class="btn btn-primary" id="btnRespawn" title="Reset car to initial spawn" aria-label="Reaparecer">↻</button>
+          </div>
+        </div>
+
+        <!-- Quick Scenario / Time / Weather test bar -->
+        <div class="stage-subbar">
+          <div class="subbar-group">
+            <label class="subbar-label" for="worldMode">MODO</label>
+            <select id="worldMode" class="chip-btn" aria-label="Modo de escenario"><option value="procedural">Procedural</option><option value="fixed">Fijo</option><option value="sandbox">Sandbox 2D</option></select>
+            <a href="./level_editor.html" target="_blank" rel="noopener" class="chip-btn" title="Abrir editor de niveles">LEVEL ↗</a>
+          </div>
+          <div class="subbar-group" aria-label="Partidas y edición sandbox">
+            <span class="subbar-label" title="Partida">SAVE</span>
+            <button class="chip-btn" id="saveGame" title="Guardar partida en este navegador" aria-label="Guardar partida">💾</button>
+            <button class="chip-btn" id="loadGame" title="Cargar partida guardada de este modo" aria-label="Cargar partida">📂</button>
+            <button class="chip-btn" id="exportGame" title="Exportar partida a JSON" aria-label="Exportar partida">⬇</button>
+            <button class="chip-btn" id="importGame" title="Importar partida JSON" aria-label="Importar partida">⬆</button>
+            <input type="file" id="saveFile" accept="application/json,.json" hidden>
+            <button class="chip-btn" id="addSandboxTree" title="Sandbox 2D: agregar árbol cerca" aria-label="Agregar árbol">🌳+</button>
+            <button class="chip-btn" id="removeSandboxTree" title="Sandbox 2D: quitar árbol cercano" aria-label="Quitar árbol">🌳−</button>
+          </div>
+          <div class="subbar-group" id="jumpBar">
+            <span class="subbar-label" title="Escenarios">ESC</span>
+            <button class="chip-btn" data-jump="bridge" title="Puente" aria-label="Puente">PUE</button>
+            <button class="chip-btn" data-jump="treeAvenue" title="Avenida arbolada" aria-label="Avenida arbolada">ÁRB</button>
+            <button class="chip-btn" data-jump="powerlineHighway" title="Ruta de alta tensión" aria-label="Ruta de alta tensión">TEN</button>
+            <button class="chip-btn" data-jump="townStreet" title="Calle de pueblo" aria-label="Calle de pueblo">PUEB</button>
+            <button class="chip-btn" data-jump="downtown" title="Centro urbano" aria-label="Centro urbano">CTRO</button>
+            <button class="chip-btn" data-jump="poppyField" title="Campo de amapolas" aria-label="Campo de amapolas">AMAP</button>
+            <button class="chip-btn" data-jump="mistyCountryRoad" title="Camino neblinoso" aria-label="Camino neblinoso">NIEB</button>
+            <button class="chip-btn" data-jump="pylonSteppe" title="Estepa de torres" aria-label="Estepa de torres">EST</button>
+            <button class="chip-btn" data-jump="sunsetStreet" title="Calle del atardecer" aria-label="Calle del atardecer">ATD</button>
+            <button class="chip-btn" data-jump="urbanRail" title="Viaducto nocturno" aria-label="Viaducto nocturno">VIA</button>
+          </div>
+          <div class="subbar-group">
+            <span class="subbar-label" title="Hora">H</span>
+            <button class="chip-btn" data-hour="11.5" title="Día nublado" aria-label="Día nublado">DÍA</button>
+            <button class="chip-btn" data-hour="19.0" title="Atardecer" aria-label="Atardecer">ATAR</button>
+            <button class="chip-btn" data-hour="22.5" title="Noche" aria-label="Noche">NOC</button>
+            <span class="subbar-label" style="margin-left: 6px" title="Clima">CLM</span>
+            <button class="chip-btn" data-weather="overcast" title="Nublado" aria-label="Nublado">☁</button>
+            <button class="chip-btn" data-weather="rain" title="Lluvia" aria-label="Lluvia">☂</button>
+            <button class="chip-btn" id="btnThunderMode" title="Toggle Lightning & Thunder in Rain">Thunder: ON</button>
+            <span class="subbar-label" style="margin-left: 6px" title="Evento">EVT</span>
+            <button class="chip-btn" id="btnNukeMode" title="Enable/disable Nuke Mode (after 60s, a missile falls onto the horizon)">Nuke Mode: OFF</button>
+          </div>
+        </div>
+
+        <div class="stage-viewport">
+          <div id="frameShell" class="frame-shell">
+            <iframe id="gameFrame" src="./index.html" title="Night Drive Live Preview"></iframe>
+          </div>
+        </div>
+
+        <div class="stage-footer">
+          <span class="telemetry-pill" id="telemetryPill">Conectando con el juego…</span>
+          <span id="dirtyCounter" style="white-space: nowrap">0 modified · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>F</kbd></span>
+        </div>
+      </section>
+
+      <!-- Parameter Inspector -->
+      <aside class="inspector-pane">
+        <div class="inspector-top">
+          <div class="top-row">
+            <select id="presetSelect" class="preset-select" title="Load a photo preset or atmosphere profile"></select>
+            <button class="btn" id="btnResetAll" title="Volver al archivo de configuración cargado">Reset</button>
+          </div>
+          <div class="top-row">
+            <input id="searchInput" class="search-input" style="width: 100%" type="search" placeholder="Buscar parámetros..." />
+          </div>
+          <div class="action-bar">
+            <button class="btn" id="btnLoadJson" title="Load a JSON configuration file">Load JSON</button>
+            <button class="btn btn-primary" id="btnSaveJson" title="Save active configuration JSON">SAVE JSON</button>
+            <button class="btn" id="btnSaveAsJson" title="Save JSON with a custom file name">SAVE AS...</button>
+          </div>
+          <input id="fileInput" type="file" accept=".json,application/json" style="display: none" />
+        </div>
+
+        <nav class="tabs" id="tabsBar"></nav>
+        <div class="controls-scroll" id="controlsContainer"></div>
+      </aside>
+    </div>
+
+    <!-- Compact Save As Modal (used when native Save Picker is unavailable on HTTP/iframe) -->
+    <div class="modal-backdrop" id="saveAsModal">
+      <div class="modal-card" style="width: min(420px, 92vw)">
+        <div class="modal-head">
+          <strong>Save JSON As...</strong>
+          <button class="btn" id="btnCloseSaveAs">Cancel</button>
+        </div>
+        <div style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <label for="saveAsFilename" style="font-size: 12px; color: var(--text-dim)">File name (.json)</label>
+          <input id="saveAsFilename" class="search-input" type="text" value="config.json" />
+        </div>
+        <div class="modal-foot">
+          <span></span>
+          <button class="btn btn-primary" id="btnConfirmSaveAs">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script type="module">
+      import {
+        DEFAULT_CONFIG,
+        EDITOR_SECTIONS,
+        PRESETS,
+        SCENARIO_META,
+        deepClone,
+        deepMerge,
+        loadExternalConfig,
+        normalizeConfig,
+      } from './src/config/ConfigSchema.js';
+
+      import { loadNpcCatalog } from './src/npc/NpcCatalog.js';
+      let npcCatalog = await loadNpcCatalog('./npc.json');
+      const npcChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('night-drive-npc') : null;
+
+      const gameFrame = document.getElementById('gameFrame');
+      const syncDot = document.getElementById('syncDot');
+      const frameShell = document.getElementById('frameShell');
+      const presetSelect = document.getElementById('presetSelect');
+      const searchInput = document.getElementById('searchInput');
+      const tabsBar = document.getElementById('tabsBar');
+      const controlsContainer = document.getElementById('controlsContainer');
+      const dirtyCounter = document.getElementById('dirtyCounter');
+      const telemetryPill = document.getElementById('telemetryPill');
+      const toastEl = document.getElementById('toast');
+      const btnNukeMode = document.getElementById('btnNukeMode');
+      const btnThunderMode = document.getElementById('btnThunderMode');
+      const worldMode = document.getElementById('worldMode');
+
+      const saveAsModal = document.getElementById('saveAsModal');
+      const saveAsFilename = document.getElementById('saveAsFilename');
+
+      const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('night-drive-config') : null;
+
+      let baseConfig = await loadExternalConfig('./config.json');
+      let liveConfig = deepClone(baseConfig);
+      let activeTabId = EDITOR_SECTIONS[0].id;
+      let searchQuery = '';
+      let activeFileName = 'config.json';
+      let activeFileHandle = null;
+      let latestTelemetry = null;
+      let npcSpawnDraft = { archetype: npcCatalog.profiles[0].id, side: 'auto', hostileBehavior: '' };
+      npcChannel?.addEventListener('message', ev => {
+        if (ev.data?.type === 'NIGHT_DRIVE_NPC_CATALOG' && ev.data.catalog?.profiles?.length) {
+          npcCatalog = ev.data.catalog;
+          if (!npcCatalog.profiles.some(p => p.id === npcSpawnDraft.archetype)) npcSpawnDraft.archetype = npcCatalog.profiles[0].id;
+          if (activeTabId === 'npcAi') renderControls();
+        }
+      });
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function getAt(obj, path) {
+        return path.split('.').reduce((acc, k) => (acc ? acc[k] : undefined), obj);
+      }
+
+      function setAt(obj, path, value) {
+        const parts = path.split('.');
+        let cur = obj;
+        for (let i = 0; i < parts.length - 1; i++) {
+          if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+          cur = cur[parts[i]];
+        }
+        cur[parts[parts.length - 1]] = value;
+      }
+
+      function countModified() {
+        let count = 0;
+        for (const sec of EDITOR_SECTIONS) {
+          for (const grp of sec.groups) {
+            for (const f of grp.fields) {
+              const cur = getAt(liveConfig, f.path);
+              const def = getAt(baseConfig, f.path);
+              if (cur !== def) count++;
+            }
+          }
+        }
+        dirtyCounter.innerHTML = `${count === 1 ? '1 modified' : `${count} modified`} &middot; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &middot; <kbd>F</kbd>`;
+      }
+
+      function sendToGame(payload) {
+        if (gameFrame.contentWindow) {
+          gameFrame.contentWindow.postMessage(payload, location.origin);
+        }
+        if (bc) {
+          bc.postMessage(payload);
+        }
+      }
+
+      function jumpToProcedural(id) {
+        if (liveConfig.world?.mode === 'sandbox') {
+          liveConfig.world.sandboxScenery = id;
+          renderControls(); pushLiveUpdate();
+          return true;
+        }
+        if (liveConfig.world?.mode !== 'procedural') { showToast('Elegí Procedural o Sandbox para seleccionar un escenario.'); return false; }
+        liveConfig.scenarios ||= {};
+        if (liveConfig.scenarios.lockCurrentScenario) liveConfig.scenarios.initialScenario = id;
+        if (Array.isArray(liveConfig.scenarios.sequence) && !liveConfig.scenarios.sequence.includes(id)) liveConfig.scenarios.sequence.push(id);
+        sendToGame({ type:'NIGHT_DRIVE_JUMP_SCENARIO', scenarioId:id, config:liveConfig });
+        return true;
+      }
+
+      function syncNukeButton() {
+        const on = Boolean(liveConfig?.nuke?.enabled);
+        btnNukeMode.textContent = on ? '☢ ON' : '☢ OFF';
+        btnNukeMode.setAttribute('aria-label', on ? 'Desactivar modo nuclear' : 'Activar modo nuclear');
+        btnNukeMode.classList.toggle('nuke-active', on);
+      }
+
+      function syncThunderButton() {
+        const on = liveConfig?.weather?.lightningEnabled !== false;
+        btnThunderMode.textContent = on ? '⚡ ON' : '⚡ OFF';
+        btnThunderMode.setAttribute('aria-label', on ? 'Desactivar rayos y truenos' : 'Activar rayos y truenos');
+        btnThunderMode.classList.toggle('active', on);
+      }
+
+      function pushLiveUpdate() {
+        const desiredMode = ['fixed','sandbox'].includes(liveConfig.world?.mode) ? liveConfig.world.mode : 'procedural';
+        worldMode.value = desiredMode;
+        document.getElementById('openGame').href = './index.html?mode=' + desiredMode;
+        const frameMode = new URL(gameFrame.src, location.href).searchParams.get('mode');
+        if (frameMode !== desiredMode) {
+          syncDot.classList.remove('ready');
+          gameFrame.src = './index.html?mode=' + desiredMode;
+          countModified();
+          return;
+        }
+        syncNukeButton();
+        syncThunderButton();
+        countModified();
+        sendToGame({ type: 'NIGHT_DRIVE_CONFIG_UPDATE', config: liveConfig });
+      }
+
+      function applyConfigAndRespawn() {
+        const desiredMode = ['fixed','sandbox'].includes(liveConfig.world?.mode) ? liveConfig.world.mode : 'procedural';
+        const sameMode = new URL(gameFrame.src, location.href).searchParams.get('mode') === desiredMode;
+        pushLiveUpdate();
+        // A new frame starts at spawn; only the current frame needs an explicit reset.
+        if (sameMode) sendToGame({ type: 'NIGHT_DRIVE_RESPAWN', config: liveConfig });
+      }
+
+      function formatClock(hourFloat) {
+        const h = Math.floor(hourFloat) % 24;
+        const m = Math.floor((hourFloat - Math.floor(hourFloat)) * 60);
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      window.addEventListener('message', (ev) => {
+        if (ev.origin !== location.origin || ev.source !== gameFrame.contentWindow) return;
+        const data = ev?.data;
+        if (!data || typeof data !== 'object') return;
+        if (data.type === 'NIGHT_DRIVE_READY') {
+          syncDot.classList.add('ready');
+          pushLiveUpdate();
+        } else if (data.type === 'NIGHT_DRIVE_SAVE_RESULT') {
+          if (!data.ok) { showToast('Partida: ' + data.error); return; }
+          if (data.config) { liveConfig = normalizeConfig(data.config); renderControls(); countModified(); }
+          if (data.action === 'export') {
+            const blob = new Blob([JSON.stringify(data.snapshot,null,2)+'\n'],{type:'application/json'});
+            const url=URL.createObjectURL(blob), a=document.createElement('a');a.href=url;a.download='night-drive-partida.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+          }
+          showToast(({save:'Partida guardada en el navegador',load:'Partida cargada',export:'Partida exportada',import:'Partida importada'})[data.action] || 'Partida actualizada');
+        } else if (data.type === 'NIGHT_DRIVE_CONFIG_REJECT') {
+          liveConfig=normalizeConfig(data.config);renderControls();countModified();showToast(data.message);
+        } else if (data.type === 'NIGHT_DRIVE_WORLD_EDIT_RESULT') {
+          showToast(data.message);
+        } else if (data.type === 'NIGHT_DRIVE_SPAWN_NPC_RESULT' && data.result) {
+          if (data.result.ok) {
+            showToast(data.result.s == null ? `NPC ${data.result.id} agregado` : `Added Gaussian Splat NPC at buildings (${data.result.s}m)`);
+          } else if (data.result.reason === 'no_buildings' && liveConfig.world?.mode !== 'procedural') {
+            showToast('No hay una vereda cercana a edificios. Acercate a una calle con edificios.');
+          } else if (data.result.reason === 'limit') {
+            showToast('Se alcanzó el límite de NPC activos.');
+          } else if (data.result.reason === 'disabled') {
+            showToast('Activá los NPC en la pestaña NPC.');
+          } else if (data.result.reason === 'no_buildings') {
+            showToast('No buildings nearby — jumping to Wet Town Street...');
+            jumpToProcedural('townStreet');
+            setTimeout(() => {
+              sendToGame({
+                type: 'NIGHT_DRIVE_SPAWN_NPC',
+                options: {
+                  archetype: npcSpawnDraft.archetype,
+                  side: npcSpawnDraft.side === 'auto' ? undefined : Number(npcSpawnDraft.side),
+                  hostileBehavior: npcSpawnDraft.hostileBehavior || null,
+                },
+              });
+            }, 180);
+          }
+        } else if (data.type === 'NIGHT_DRIVE_TALK_RESULT' && data.result) {
+          if (!data.result.talked) {
+            showToast('No NPC within talk radius');
+          } else if (data.result.state === 'friendly') {
+            showToast('NPC responded friendly (approval audio)');
+          } else if (data.result.state === 'hostile') {
+            showToast('NPC reacted hostile to weapon/violence!');
+          }
+        } else if (data.type === 'NIGHT_DRIVE_TELEMETRY' && data.telemetry) {
+          const t = data.telemetry;
+          latestTelemetry = t;
+          const curLabel = SCENARIO_META[t.scenarioId]?.label || t.scenarioId;
+          const nextLabel = SCENARIO_META[t.nextScenarioId]?.label || t.nextScenarioId;
+          const arriving = t.nextScenarioId !== t.scenarioId && t.blend > 0.05 ? ` -> ${nextLabel}` : '';
+          const modeLabel =
+            t.playerMode === 'walking'
+              ? ' · On Foot'
+              : t.playerMode === 'exiting'
+                ? ' · Exiting'
+                : t.playerMode === 'entering'
+                  ? ' · Entering'
+                  : '';
+          const npcLabel =
+            (t.npcTotal ?? 0) > 0
+              ? ` · NPCs ${t.npcTotal}${t.npcHostile ? ` (${t.npcHostile} Hostile)` : t.npcFriendly ? ` (${t.npcFriendly} Friendly)` : ''}`
+              : '';
+          const musicLabel = t.musicHasTracks ? ` · ♫ ${t.musicTrack || 'MP3'}` : '';
+          let nukeLabel = '';
+          if (t.nukeEnabled) {
+            if (t.nukeEnded || t.nukePhase === 'ended') {
+              nukeLabel = ' · NUKE ENDED (Respawn)';
+            } else if (t.nukePhase === 'countdown') {
+              nukeLabel = ` · NUKE T-${Math.ceil(t.nukeRemainingSec ?? 0)}s`;
+            } else {
+              const phaseTitles = {
+                reentry: 'MISSILE REENTRY',
+                flash: 'DOUBLE FLASH',
+                mushroom: 'MUSHROOM CLOUD',
+                shockwave: 'SHOCKWAVE APPROACHING',
+                impact: 'SHOCKWAVE IMPACT',
+                blackout: 'ASH BLACKOUT',
+              };
+              nukeLabel = ` · ${phaseTitles[t.nukePhase] || String(t.nukePhase).toUpperCase()}`;
+            }
+          }
+          telemetryPill.textContent = `${formatClock(t.hour)} · ${t.phaseName} · ${t.weatherName} · Lights ${t.headlightsOn ? 'ON' : 'OFF'}${modeLabel} · ${curLabel}${arriving} (${t.distanceM}m)${npcLabel}${musicLabel}${nukeLabel}`;
+
+          const npcLiveEl = document.getElementById('npcLiveStatus');
+          if (npcLiveEl) {
+            npcLiveEl.textContent = t.buildingsNearby
+              ? `Buildings nearby · Active NPCs: ${t.npcTotal ?? 0} · Friendly: ${t.npcFriendly ?? 0} · Hostile: ${t.npcHostile ?? 0}`
+              : `No buildings here (${curLabel}) · Jump to Town St / Downtown to place NPCs`;
+          }
+          const musicLiveEl = document.getElementById('musicLiveStatus');
+          if (musicLiveEl) {
+            musicLiveEl.textContent = t.musicHasTracks
+              ? `Car Stereo Active: ${t.musicTrack || 'MP3'} (${t.musicPlaying ? 'Playing' : 'Paused'})`
+              : 'No .mp3 files found in /music folder (stereo silent)';
+          }
+
+          for (const btn of document.querySelectorAll('#jumpBar button[data-jump]')) {
+            btn.classList.toggle('active', btn.dataset.jump === t.scenarioId);
+          }
+        }
+      });
+
+      gameFrame.addEventListener('load', () => {
+        setTimeout(() => {
+          syncDot.classList.add('ready');
+          pushLiveUpdate();
+        }, 120);
+      });
+
+      // Populate Presets dropdown
+      function initPresets() {
+        presetSelect.innerHTML = '';
+        const customOpt = document.createElement('option');
+        customOpt.value = '__loaded__';
+        customOpt.textContent = 'Preset: Loaded config.json';
+        presetSelect.appendChild(customOpt);
+
+        for (const name of Object.keys(PRESETS)) {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = `Preset: ${name}`;
+          presetSelect.appendChild(opt);
+        }
+      }
+
+      presetSelect.addEventListener('change', () => {
+        const key = presetSelect.value;
+        const selectedMode = liveConfig.world.mode;
+        const spatialSettings = {seed:liveConfig.world.sandboxSeed, radius:liveConfig.world.sandboxRadius, revision:liveConfig.world.sandboxSceneryRevision, size:liveConfig.world.chunkSizeMeters};
+        if (key === '__loaded__') {
+          liveConfig = deepClone(baseConfig);
+        } else if (PRESETS[key]) {
+          liveConfig = deepClone(PRESETS[key]);
+          liveConfig.world.mode = selectedMode;
+          if (selectedMode === 'sandbox') {
+            Object.assign(liveConfig.world, {sandboxScenery:liveConfig.scenarios.initialScenario, sandboxSeed:spatialSettings.seed, sandboxRadius:spatialSettings.radius, sandboxSceneryRevision:spatialSettings.revision, chunkSizeMeters:spatialSettings.size});
+          }
+        }
+        renderControls();
+        applyConfigAndRespawn();
+        showToast(`Loaded "${key === '__loaded__' ? 'config.json' : key}"`);
+      });
+
+      // Quick Jump to Scenario buttons
+      for (const btn of document.querySelectorAll('button[data-jump]')) {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.jump;
+          if (jumpToProcedural(id)) showToast(`Jumped to ${SCENARIO_META[id]?.label || id}`);
+        });
+      }
+
+      // Quick Time of Day buttons
+      for (const btn of document.querySelectorAll('button[data-hour]')) {
+        btn.addEventListener('click', () => {
+          const h = Number(btn.dataset.hour);
+          liveConfig.dayNight.startHour = h;
+          renderControls();
+          pushLiveUpdate();
+          sendToGame({ type: 'NIGHT_DRIVE_SET_TIME', hour: h });
+          showToast(`Time set to ${formatClock(h)}`);
+        });
+      }
+
+      // Quick Weather buttons
+      for (const btn of document.querySelectorAll('button[data-weather]')) {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.weather;
+          liveConfig.weather.mode = mode;
+          renderControls();
+          pushLiveUpdate();
+          showToast(`Weather: ${mode === 'rain' ? 'Rainstorm' : 'Overcast Cloudy'}`);
+        });
+      }
+
+      // Quick Lightning & Thunder toggle
+      btnThunderMode.addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        if (!liveConfig.weather) liveConfig.weather = {};
+        liveConfig.weather.lightningEnabled = !(liveConfig.weather.lightningEnabled !== false);
+        renderControls();
+        pushLiveUpdate();
+        showToast(
+          liveConfig.weather.lightningEnabled
+            ? 'Lightning & Thunder ON (in Rain)'
+            : 'Lightning & Thunder OFF'
+        );
+      });
+
+      // Quick Nuke Mode toggle
+      btnNukeMode.addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        if (!liveConfig.nuke) liveConfig.nuke = {};
+        liveConfig.nuke.enabled = !Boolean(liveConfig.nuke.enabled);
+        const trig = Math.round(liveConfig.nuke.triggerSeconds ?? 60);
+        renderControls();
+        pushLiveUpdate();
+        showToast(
+          liveConfig.nuke.enabled
+            ? `Nuke Mode ON — Missile strikes horizon in ${trig}s`
+            : 'Nuke Mode OFF'
+        );
+      });
+
+      // Tabs
+      function renderTabs() {
+        tabsBar.innerHTML = '';
+        const shortTabs = { timeWeather:'CLM', npcAi:'NPC', scenarios:'ESC', gamefeel:'FIS', optics:'FX', world:'MUN' };
+        for (const sec of EDITOR_SECTIONS) {
+          const btn = document.createElement('button');
+          btn.className = `tab-btn ${sec.id === activeTabId ? 'active' : ''}`;
+          btn.textContent = shortTabs[sec.id] || sec.title;
+          btn.title = sec.title;
+          btn.setAttribute('aria-label', sec.title);
+          btn.addEventListener('click', () => {
+            activeTabId = sec.id;
+            renderTabs();
+            renderControls();
+          });
+          tabsBar.appendChild(btn);
+        }
+      }
+
+      function buildNpcSpawnerCard() {
+        const card = document.createElement('div');
+        card.className = 'group-card';
+
+        const title = document.createElement('h3');
+        title.className = 'group-title';
+        title.textContent = 'Add & Place NPCs (Gaussian Splatting · Buildings Only)';
+        card.appendChild(title);
+        const editorLink = document.createElement('a'); editorLink.href = './NPCeditor.html'; editorLink.target = '_blank'; editorLink.rel = 'noopener'; editorLink.textContent = 'Abrir NPC Editor ↗'; editorLink.style.cssText = 'display:inline-block;margin:0 0 12px;color:var(--accent)'; card.appendChild(editorLink);
+
+        const status = document.createElement('div');
+        status.id = 'npcLiveStatus';
+        status.style.cssText = 'font-size: 11.5px; color: var(--text-dim); margin-bottom: 10px;';
+        status.textContent = latestTelemetry?.buildingsNearby
+          ? `Buildings nearby · Active NPCs: ${latestTelemetry.npcTotal ?? 0}`
+          : 'Waiting for building zone (Town Street / Downtown Canyon)...';
+        card.appendChild(status);
+
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;';
+
+        const makeSelect = (labelText, opts, value, onChange) => {
+          const wrap = document.createElement('div');
+          wrap.style.cssText = 'display: flex; flex-direction: column; gap: 4px;';
+          const lbl = document.createElement('span');
+          lbl.style.cssText = 'font-size: 11px; color: var(--text-dim);';
+          lbl.textContent = labelText;
+          const sel = document.createElement('select');
+          sel.className = 'field-select';
+          for (const o of opts) {
+            const opt = document.createElement('option');
+            opt.value = o.value;
+            opt.textContent = o.label;
+            if (String(o.value) === String(value)) opt.selected = true;
+            sel.appendChild(opt);
+          }
+          sel.addEventListener('change', () => onChange(sel.value));
+          wrap.append(lbl, sel);
+          return wrap;
+        };
+
+        grid.appendChild(
+          makeSelect(
+            'NPC Archetype',
+            npcCatalog.profiles.map(p => ({value:p.id, label:p.name})),
+            npcSpawnDraft.archetype,
+            (v) => (npcSpawnDraft.archetype = v)
+          )
+        );
+        grid.appendChild(
+          makeSelect(
+            'Sidewalk Placement',
+            [
+              { value: 'auto', label: 'Auto Sidewalk' },
+              { value: '-1', label: 'Left Sidewalk' },
+              { value: '1', label: 'Right Sidewalk' },
+            ],
+            npcSpawnDraft.side,
+            (v) => (npcSpawnDraft.side = v)
+          )
+        );
+        card.appendChild(grid);
+
+        const behWrap = makeSelect(
+          'NPC Weapon Reaction Override',
+          [
+            { value: '', label: 'Use Global AI Setting' },
+            { value: 'retaliate_flee', label: 'Shout Hostile & Back Away' },
+            { value: 'confront', label: 'Confront & Chase Threat' },
+            { value: 'panic', label: 'Panic & Scatter' },
+          ],
+          npcSpawnDraft.hostileBehavior,
+          (v) => (npcSpawnDraft.hostileBehavior = v)
+        );
+        behWrap.style.marginBottom = '10px';
+        card.appendChild(behWrap);
+
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;';
+
+        const btnAdd = document.createElement('button');
+        btnAdd.className = 'btn btn-primary';
+        btnAdd.id = 'btnAddNpc';
+        btnAdd.textContent = '+ Add NPC at Buildings';
+        btnAdd.addEventListener('click', () => {
+          sendToGame({
+            type: 'NIGHT_DRIVE_SPAWN_NPC',
+            options: {
+              archetype: npcSpawnDraft.archetype,
+              side: npcSpawnDraft.side === 'auto' ? undefined : Number(npcSpawnDraft.side),
+              hostileBehavior: npcSpawnDraft.hostileBehavior || null,
+            },
+          });
+        });
+
+        const btnTalk = document.createElement('button');
+        btnTalk.className = 'btn';
+        btnTalk.id = 'btnTalkNpc';
+        btnTalk.textContent = 'Talk Nearby (T)';
+        btnTalk.addEventListener('click', () => {
+          sendToGame({ type: 'NIGHT_DRIVE_TALK_NPC' });
+        });
+
+        const btnJumpBuildings = document.createElement('button');
+        btnJumpBuildings.className = 'btn';
+        btnJumpBuildings.textContent = 'Go to Buildings';
+        btnJumpBuildings.addEventListener('click', () => {
+          if (jumpToProcedural('townStreet')) showToast('Jumped to Wet Town Street (buildings)');
+        });
+
+        const btnClear = document.createElement('button');
+        btnClear.className = 'btn';
+        btnClear.textContent = 'Clear Added';
+        btnClear.addEventListener('click', () => {
+          sendToGame({ type: 'NIGHT_DRIVE_CLEAR_NPCS' });
+          showToast('Cleared custom NPCs');
+        });
+
+        btns.append(btnAdd, btnTalk, btnJumpBuildings, btnClear);
+        card.appendChild(btns);
+
+        const hint = document.createElement('div');
+        hint.style.cssText = 'font-size: 11px; color: var(--text-dim); line-height: 1.4;';
+        hint.textContent = 'F: Exit/Enter · T: Talk (Friendly Approval Audio) · 1: Sidearm (Hostile Reaction) · Right-Click: Aim · Left-Click: Shoot';
+        card.appendChild(hint);
+
+        return card;
+      }
+
+      function renderControls() {
+        syncNukeButton();
+        syncThunderButton();
+        controlsContainer.innerHTML = '';
+        const q = searchQuery.trim().toLowerCase();
+        const sectionsToShow = q
+          ? EDITOR_SECTIONS
+          : EDITOR_SECTIONS.filter((s) => s.id === activeTabId);
+
+        let renderedAny = false;
+
+        if (!q && activeTabId === 'npcAi') {
+          controlsContainer.appendChild(buildNpcSpawnerCard());
+          renderedAny = true;
+        }
+
+        for (const sec of sectionsToShow) {
+          for (const grp of sec.groups) {
+            const matchingFields = q
+              ? grp.fields.filter(
+                  (f) =>
+                    f.label.toLowerCase().includes(q) ||
+                    f.path.toLowerCase().includes(q) ||
+                    grp.label.toLowerCase().includes(q)
+                )
+              : grp.fields;
+
+            if (matchingFields.length === 0) continue;
+            renderedAny = true;
+
+            const card = document.createElement('div');
+            card.className = 'group-card';
+
+            const title = document.createElement('h3');
+            title.className = 'group-title';
+            title.textContent = q ? `${sec.title} · ${grp.label}` : grp.label;
+            card.appendChild(title);
+
+            for (const f of matchingFields) {
+              const row = document.createElement('div');
+              row.className = 'field-row';
+              const curVal = getAt(liveConfig, f.path);
+              const baseVal = getAt(baseConfig, f.path);
+              if (curVal !== baseVal) row.classList.add('dirty');
+
+              const head = document.createElement('div');
+              head.className = 'field-head';
+
+              const labelWrap = document.createElement('label');
+              labelWrap.className = 'field-label';
+              const dot = document.createElement('span');
+              dot.className = 'dirty-dot';
+              const labelTxt = document.createElement('span');
+              labelTxt.textContent = f.label;
+              labelWrap.append(dot, labelTxt);
+
+              const rightWrap = document.createElement('div');
+              rightWrap.className = 'field-right';
+
+              if (f.type === 'select') {
+                const sel = document.createElement('select');
+                sel.className = 'field-select';
+                for (const opt of f.options || []) {
+                  const o = document.createElement('option');
+                  o.value = opt.value;
+                  o.textContent = opt.label;
+                  if (String(curVal) === String(opt.value)) o.selected = true;
+                  sel.appendChild(o);
+                }
+                sel.addEventListener('change', () => {
+                  const selectedValue = typeof curVal === 'number' ? Number(sel.value) : sel.value;
+                  setAt(liveConfig, f.path, selectedValue);
+                  row.classList.toggle('dirty', selectedValue !== baseVal);
+                  pushLiveUpdate();
+                });
+                const resetBtn = makeResetBtn(f, () => {
+                  sel.value = baseVal;
+                  setAt(liveConfig, f.path, baseVal);
+                  row.classList.remove('dirty');
+                  pushLiveUpdate();
+                });
+                rightWrap.append(sel, resetBtn);
+                head.append(labelWrap, rightWrap);
+                row.appendChild(head);
+              } else if (f.type === 'color') {
+                const colorCtrl = document.createElement('div');
+                colorCtrl.className = 'color-control';
+                const picker = document.createElement('input');
+                picker.type = 'color';
+                picker.className = 'color-swatch';
+                picker.value = String(curVal || '#000000').slice(0, 7);
+
+                const hexLabel = document.createElement('span');
+                hexLabel.className = 'hex-code';
+                hexLabel.textContent = picker.value;
+
+                picker.addEventListener('input', () => {
+                  setAt(liveConfig, f.path, picker.value);
+                  hexLabel.textContent = picker.value;
+                  row.classList.toggle('dirty', picker.value !== baseVal);
+                  pushLiveUpdate();
+                });
+
+                const resetBtn = makeResetBtn(f, () => {
+                  picker.value = String(baseVal).slice(0, 7);
+                  hexLabel.textContent = picker.value;
+                  setAt(liveConfig, f.path, baseVal);
+                  row.classList.remove('dirty');
+                  pushLiveUpdate();
+                });
+
+                colorCtrl.append(picker, hexLabel, resetBtn);
+                rightWrap.appendChild(colorCtrl);
+                head.append(labelWrap, rightWrap);
+                row.appendChild(head);
+              } else if (f.type === 'toggle') {
+                const toggleWrap = document.createElement('div');
+                toggleWrap.className = 'toggle-wrap';
+                const sw = document.createElement('label');
+                sw.className = 'switch';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = Boolean(curVal);
+                const track = document.createElement('span');
+                track.className = 'switch-track';
+                sw.append(cb, track);
+
+                cb.addEventListener('change', () => {
+                  setAt(liveConfig, f.path, cb.checked);
+                  row.classList.toggle('dirty', cb.checked !== baseVal);
+                  pushLiveUpdate();
+                });
+
+                const resetBtn = makeResetBtn(f, () => {
+                  cb.checked = Boolean(baseVal);
+                  setAt(liveConfig, f.path, baseVal);
+                  row.classList.remove('dirty');
+                  pushLiveUpdate();
+                });
+
+                toggleWrap.append(sw, resetBtn);
+                rightWrap.appendChild(toggleWrap);
+                head.append(labelWrap, rightWrap);
+                row.appendChild(head);
+              } else {
+                const numInput = document.createElement('input');
+                numInput.type = 'number';
+                numInput.className = 'num-input';
+                numInput.min = f.min;
+                numInput.max = f.max;
+                numInput.step = f.step;
+                numInput.value = Number(curVal);
+
+                const unit = document.createElement('span');
+                unit.className = 'unit-tag';
+                unit.textContent = f.unit || '';
+
+                const slider = document.createElement('input');
+                slider.type = 'range';
+                slider.className = 'slider';
+                slider.min = f.min;
+                slider.max = f.max;
+                slider.step = f.step;
+                slider.value = Number(curVal);
+
+                const updateNumeric = (rawVal) => {
+                  const v = Number(rawVal);
+                  if (!Number.isFinite(v)) return;
+                  setAt(liveConfig, f.path, v);
+                  numInput.value = v;
+                  slider.value = v;
+                  row.classList.toggle('dirty', v !== baseVal);
+                  pushLiveUpdate();
+                };
+
+                slider.addEventListener('input', () => updateNumeric(slider.value));
+                numInput.addEventListener('change', () => updateNumeric(numInput.value));
+
+                const resetBtn = makeResetBtn(f, () => updateNumeric(baseVal));
+
+                rightWrap.append(numInput, unit, resetBtn);
+                head.append(labelWrap, rightWrap);
+                row.append(head, slider);
+              }
+
+              card.appendChild(row);
+            }
+
+            if (grp.label.startsWith('Weather System')) {
+              const rowFoot = document.createElement('div');
+              rowFoot.style.cssText = 'margin-top: 8px; display: flex; gap: 8px;';
+              const btnZap = document.createElement('button');
+              btnZap.className = 'btn';
+              btnZap.id = 'btnTriggerLightning';
+              btnZap.textContent = 'Trigger Lightning + Thunder';
+              btnZap.addEventListener('click', () => {
+                if (liveConfig.weather.mode === 'overcast') {
+                  liveConfig.weather.mode = 'rain';
+                  liveConfig.weather.lightningEnabled = true;
+                  renderControls();
+                  pushLiveUpdate();
+                }
+                sendToGame({ type: 'NIGHT_DRIVE_TRIGGER_LIGHTNING' });
+                showToast('Lightning strike triggered');
+              });
+              rowFoot.appendChild(btnZap);
+              card.appendChild(rowFoot);
+            }
+
+            if (grp.label === 'Cockpit, Wheel & Audio') {
+              const musicBox = document.createElement('div');
+              musicBox.style.cssText = 'margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;';
+              const mStat = document.createElement('div');
+              mStat.id = 'musicLiveStatus';
+              mStat.style.cssText = 'font-size: 11px; color: var(--text-dim);';
+              mStat.textContent = latestTelemetry?.musicHasTracks
+                ? `Car Stereo Active: ${latestTelemetry.musicTrack || 'MP3'} (${latestTelemetry.musicPlaying ? 'Playing' : 'Paused'})`
+                : 'No .mp3 files found in /music folder (stereo silent)';
+              const mBtns = document.createElement('div');
+              mBtns.style.cssText = 'display: flex; gap: 6px; flex-wrap: wrap;';
+              const bScan = document.createElement('button');
+              bScan.className = 'btn';
+              bScan.textContent = 'Scan /music';
+              bScan.addEventListener('click', () => {
+                sendToGame({ type: 'NIGHT_DRIVE_MUSIC_RESCAN' });
+                showToast('Scanned /music for .mp3 tracks');
+              });
+              const bPlay = document.createElement('button');
+              bPlay.className = 'btn';
+              bPlay.textContent = 'Play / Pause (N)';
+              bPlay.addEventListener('click', () => sendToGame({ type: 'NIGHT_DRIVE_MUSIC_TOGGLE' }));
+              const bNext = document.createElement('button');
+              bNext.className = 'btn';
+              bNext.textContent = 'Next Track (M)';
+              bNext.addEventListener('click', () => sendToGame({ type: 'NIGHT_DRIVE_MUSIC_NEXT' }));
+              mBtns.append(bScan, bPlay, bNext);
+              musicBox.append(mStat, mBtns);
+              card.appendChild(musicBox);
+            }
+
+            controlsContainer.appendChild(card);
+          }
+        }
+
+        if (!renderedAny) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'color: var(--text-dim); text-align: center; padding: 36px 12px;';
+          empty.textContent = `No parameters matching "${searchQuery}"`;
+          controlsContainer.appendChild(empty);
+        }
+      }
+
+      function makeResetBtn(field, onReset) {
+        const btn = document.createElement('button');
+        btn.className = 'reset-mini';
+        btn.type = 'button';
+        btn.title = `Reset ${field.label}`;
+        btn.textContent = '↺';
+        btn.addEventListener('click', onReset);
+        return btn;
+      }
+
+      document.getElementById('aspectSwitch').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-aspect]');
+        if (!btn) return;
+        for (const b of document.querySelectorAll('#aspectSwitch button')) {
+          b.classList.toggle('active', b === btn);
+        }
+        frameShell.className = 'frame-shell';
+        if (btn.dataset.aspect !== 'full') {
+          frameShell.classList.add(`aspect-${btn.dataset.aspect}`);
+        }
+      });
+
+      document.getElementById('btnFocusGame').addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        if (gameFrame.contentWindow) {
+          gameFrame.focus();
+          gameFrame.contentWindow.focus();
+          sendToGame({ type: 'NIGHT_DRIVE_FOCUS' });
+          showToast('Focused — WASD drive/walk · F exit/enter car');
+        }
+      });
+
+      const forwardGameKey = (e, down) => {
+        const tag = e.target?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        const k = e.key.toLowerCase();
+        if (
+          k === 'w' ||
+          k === 'a' ||
+          k === 's' ||
+          k === 'd' ||
+          k === 'f' ||
+          k === 't' ||
+          k === 'm' ||
+          k === 'n' ||
+          k === 'q' ||
+          k === '1' ||
+          e.key.startsWith('Arrow')
+        ) {
+          if (e.key.startsWith('Arrow')) e.preventDefault();
+          if (gameFrame.contentWindow) {
+            gameFrame.contentWindow.postMessage(
+              { type: 'NIGHT_DRIVE_KEY', key: e.key, down, repeat: e.repeat },
+              location.origin
+            );
+          }
+        }
+      };
+      window.addEventListener('keydown', (e) => forwardGameKey(e, true));
+      window.addEventListener('keyup', (e) => forwardGameKey(e, false));
+
+      document.getElementById('btnRespawn').addEventListener('click', () => {
+        sendToGame({ type: 'NIGHT_DRIVE_RESPAWN', config: liveConfig });
+        showToast('Respawned at start');
+      });
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        renderControls();
+      });
+
+      document.getElementById('btnResetAll').addEventListener('click', () => {
+        liveConfig = deepClone(baseConfig);
+        presetSelect.value = '__loaded__';
+        renderControls();
+        applyConfigAndRespawn();
+        showToast(`Reverted to ${activeFileName}`);
+      });
+
+      function downloadJsonFile(filename, jsonStr) {
+        const cleanName = filename.endsWith('.json') ? filename : `${filename}.json`;
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = cleanName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        return cleanName;
+      }
+
+      async function writeJsonToHandle(handle, jsonStr) {
+        const writable = await handle.createWritable();
+        await writable.write(jsonStr);
+        await writable.close();
+      }
+
+      function applyLoadedJson(text, filename, handle = null) {
+        const parsed = JSON.parse(text);
+        liveConfig = normalizeConfig(parsed);
+        baseConfig = deepClone(liveConfig);
+        activeFileName = filename || 'config.json';
+        activeFileHandle = handle;
+        presetSelect.value = '__loaded__';
+        renderControls();
+        applyConfigAndRespawn();
+        showToast(`Loaded ${activeFileName}`);
+      }
+
+      const fileInput = document.getElementById('fileInput');
+      document.getElementById('btnLoadJson').addEventListener('click', async () => {
+        if (typeof window.showOpenFilePicker === 'function') {
+          try {
+            const [handle] = await window.showOpenFilePicker({
+              types: [{ description: 'JSON Config', accept: { 'application/json': ['.json'] } }],
+              multiple: false,
+            });
+            const file = await handle.getFile();
+            if (file.size > 2 * 1024 * 1024) throw Error('El archivo supera 2 MB.');
+            applyLoadedJson(await file.text(), file.name, handle);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            showToast(`No se pudo abrir: ${err.message}`);
+            return;
+          }
+        }
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        try {
+          if (file.size > 2 * 1024 * 1024) throw Error('El archivo supera 2 MB.');
+          applyLoadedJson(await file.text(), file.name, null);
+        } catch (err) {
+          showToast(`Invalid JSON: ${err.message}`);
+        }
+        fileInput.value = '';
+      });
+
+      document.getElementById('btnSaveJson').addEventListener('click', async () => {
+        const jsonStr = JSON.stringify(liveConfig, null, 2) + '\n';
+        if (activeFileHandle) {
+          try {
+            await writeJsonToHandle(activeFileHandle, jsonStr);
+            baseConfig = deepClone(liveConfig);
+            renderControls();
+            countModified();
+            showToast(`Saved ${activeFileName}`);
+            return;
+          } catch {
+            activeFileHandle = null;
+          }
+        }
+        const savedName = downloadJsonFile(activeFileName || 'config.json', jsonStr);
+        baseConfig = deepClone(liveConfig);
+        renderControls();
+        countModified();
+        showToast(`Saved ${savedName}`);
+      });
+
+      document.getElementById('btnSaveAsJson').addEventListener('click', async () => {
+        const jsonStr = JSON.stringify(liveConfig, null, 2) + '\n';
+        if (typeof window.showSaveFilePicker === 'function') {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: activeFileName || 'config.json',
+              types: [{ description: 'JSON Config', accept: { 'application/json': ['.json'] } }],
+            });
+            await writeJsonToHandle(handle, jsonStr);
+            activeFileHandle = handle;
+            activeFileName = handle.name || activeFileName;
+            baseConfig = deepClone(liveConfig);
+            renderControls();
+            countModified();
+            showToast(`Saved as ${activeFileName}`);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        saveAsFilename.value = activeFileName || 'config.json';
+        saveAsModal.classList.add('open');
+        saveAsFilename.focus();
+        saveAsFilename.select();
+      });
+
+      document.getElementById('btnCloseSaveAs').addEventListener('click', () => {
+        saveAsModal.classList.remove('open');
+      });
+      saveAsModal.addEventListener('click', (e) => {
+        if (e.target === saveAsModal) saveAsModal.classList.remove('open');
+      });
+      document.getElementById('btnConfirmSaveAs').addEventListener('click', () => {
+        const raw = saveAsFilename.value.trim() || 'config.json';
+        const jsonStr = JSON.stringify(liveConfig, null, 2) + '\n';
+        const savedName = downloadJsonFile(raw, jsonStr);
+        activeFileHandle = null;
+        activeFileName = savedName;
+        baseConfig = deepClone(liveConfig);
+        saveAsModal.classList.remove('open');
+        renderControls();
+        countModified();
+        showToast(`Saved as ${savedName}`);
+      });
+      saveAsFilename.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('btnConfirmSaveAs').click();
+        if (e.key === 'Escape') saveAsModal.classList.remove('open');
+      });
+
+      function sendGameCommand(payload) { gameFrame.contentWindow?.postMessage(payload, location.origin); }
+      for (const [id,action] of [['saveGame','save'],['loadGame','load'],['exportGame','export']]) document.getElementById(id).addEventListener('click',()=>sendGameCommand({type:'NIGHT_DRIVE_SAVE_REQUEST',action}));
+      document.getElementById('importGame').addEventListener('click',()=>document.getElementById('saveFile').click());
+      document.getElementById('saveFile').addEventListener('change',async e=>{try {const file=e.target.files[0];if(!file)return;if(file.size>8*1024*1024)throw Error('El archivo supera 8 MB.');const snapshot=JSON.parse(await file.text());sendGameCommand({type:'NIGHT_DRIVE_SAVE_REQUEST',action:'import',snapshot});} catch(err){showToast('No se pudo importar: '+err.message)} finally{e.target.value='';}});
+      document.getElementById('addSandboxTree').addEventListener('click',()=>sendGameCommand({type:'NIGHT_DRIVE_WORLD_EDIT',action:'addTree'}));
+      document.getElementById('removeSandboxTree').addEventListener('click',()=>sendGameCommand({type:'NIGHT_DRIVE_WORLD_EDIT',action:'removeTree'}));
+
+      worldMode.addEventListener('change', () => {
+        if (!liveConfig.world) liveConfig.world = {};
+        liveConfig.world.mode = worldMode.value;
+        pushLiveUpdate();
+        showToast(worldMode.value === 'fixed' ? 'Modo fijo · carga level.json' : worldMode.value === 'sandbox' ? 'Sandbox 2D · ciudad generativa' : 'Modo procedural');
+      });
+      initPresets();
+      pushLiveUpdate();
+      renderTabs();
+      renderControls();
+      countModified();
+    </script>
+  </body>
+</html>

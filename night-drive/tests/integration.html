@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Night Drive — pruebas de integración</title><style>body{background:#101a15;color:#dcecdf;font:15px system-ui;max-width:1000px;margin:2rem auto;padding:0 1rem}button,a{background:#254b35;color:#fff;padding:.6rem 1rem;border:1px solid #799a83;border-radius:.4rem}pre{white-space:pre-wrap;line-height:1.5}iframe{width:480px;height:270px;max-width:100%;border:1px solid #506e59}small{color:#aac3af}</style></head><body>
+<h1>Prueba de integración</h1><p>Ejercita conducción, salida y entrada del auto y exportación/importación de partidas en los tres modos. No modifica las partidas guardadas en el navegador. Puede tardar varios minutos en equipos lentos.</p>
+<button id="run">Iniciar prueba</button> <a href="./">Pruebas unitarias</a><pre id="output"></pre><div id="stage"></div><small>Mantené esta pestaña activa hasta que termine. Requiere WebGL y el servidor local.</small>
+<script type="module">
+const output=document.querySelector('#output'),stage=document.querySelector('#stage'),run=document.querySelector('#run');
+const log=s=>{output.textContent+=s+'\n'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn, label, timeout=60000) {const end=Date.now()+timeout;while(Date.now()<end){let v;try{v=fn()}catch{}if(v)return v;await sleep(150)}throw Error('Tiempo agotado: '+label)}
+function command(frame,data) {frame.contentWindow.postMessage(data,location.origin)}
+function request(frame,data,type,timeout=30000) {return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{window.removeEventListener('message',listener);reject(Error('Sin respuesta: '+type))},timeout);function listener(e){if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!==type||(data.action&&e.data.action!==data.action))return;clearTimeout(timer);window.removeEventListener('message',listener);resolve(e.data)}window.addEventListener('message',listener);command(frame,data)})}
+run.addEventListener('click',async()=>{run.disabled=true;output.textContent='';let frame;try{
+ for(const mode of ['procedural','fixed','sandbox']) {
+  frame=document.createElement('iframe');frame.title='Prueba de '+mode;frame.src='../index.html?mode='+mode;stage.replaceChildren(frame);
+  await until(()=>{const w=frame.contentWindow,s=w?.__NIGHT_DRIVE_STATE__?.();return s&&(mode==='procedural'?!s.worldMode:s.worldMode===mode)},'iniciar '+mode);
+  const state=()=>frame.contentWindow.__NIGHT_DRIVE_STATE__();
+  const canvas=frame.contentDocument.querySelector('canvas'), width=canvas.width;
+  command(frame,{type:'NIGHT_DRIVE_CONFIG_UPDATE',config:{optics:{renderScale:.5}}});
+  await until(()=>Math.abs(canvas.width-width*.5)<=2,'escala de render: '+mode);
+  command(frame,{type:'NIGHT_DRIVE_CONFIG_UPDATE',config:{optics:{renderScale:1},physics:{initialSpeedMph:0}}});
+  command(frame,{type:'NIGHT_DRIVE_RESPAWN'}); await sleep(700);
+  let result=await request(frame,{type:'NIGHT_DRIVE_SAVE_REQUEST',action:'export'},'NIGHT_DRIVE_SAVE_RESULT');
+  if(!result.ok || result.snapshot.mode!==mode)throw Error('Exportación inválida en '+mode+': '+result.error);
+  const snapshot=result.snapshot;
+  command(frame,{type:'NIGHT_DRIVE_KEY',key:'f',down:true,repeat:false});command(frame,{type:'NIGHT_DRIVE_KEY',key:'f',down:false});
+  await until(()=>state().mode==='walking','salir del auto: '+mode);
+  command(frame,{type:'NIGHT_DRIVE_KEY',key:'f',down:true,repeat:false});command(frame,{type:'NIGHT_DRIVE_KEY',key:'f',down:false});
+  await until(()=>state().mode==='driving','entrar al auto: '+mode);
+  result=await request(frame,{type:'NIGHT_DRIVE_SAVE_REQUEST',action:'import',snapshot},'NIGHT_DRIVE_SAVE_RESULT');
+  if(!result.ok)throw Error('Importación falló: '+result.error);
+  result=await request(frame,{type:'NIGHT_DRIVE_SAVE_REQUEST',action:'import',snapshot:{format:'desconocido'}},'NIGHT_DRIVE_SAVE_RESULT');
+  if(result.ok)throw Error('Importación inválida aceptada: '+mode);
+  if(mode==='sandbox') {delete snapshot.config.world.sandboxSceneryRevision; result=await request(frame,{type:'NIGHT_DRIVE_SAVE_REQUEST',action:'import',snapshot},'NIGHT_DRIVE_SAVE_RESULT'); if(!result.ok||result.config.world.sandboxSceneryRevision!==1) throw Error('Partida anterior no se restauró como v1');}
+  if(mode==='fixed') {
+   command(frame,{type:'NIGHT_DRIVE_KEY',key:'w',down:true});
+   await until(()=>Math.abs(state().speed)>2,'acelerar antes de salir');
+   command(frame,{type:'NIGHT_DRIVE_KEY',key:'w',down:false});
+   command(frame,{type:'NIGHT_DRIVE_KEY',key:'f',down:true});command(frame,{type:'NIGHT_DRIVE_KEY',key:'f',down:false});
+   await until(()=>state().mode==='walking','frenar y salir');if(state().speed!==0)throw Error('Auto no quedó detenido');
+  }
+  log('✓ '+mode+': resolución, F, exportar/importar y rechazo de datos inválidos');
+  frame.remove();frame=null;await sleep(300);
+ }
+ log('\nResultado: 3/3 modos aprobados.');window.__INTEGRATION_RESULT__={ok:true};
+ }catch(e){log('\n✗ '+e.message);window.__INTEGRATION_RESULT__={ok:false,error:e.message};}finally{frame?.remove();run.disabled=false;}});
+</script></body></html>

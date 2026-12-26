@@ -1,0 +1,243 @@
+{
+  "formatVersion": 1,
+  "dayNight": {
+    "cycleEnabled": true,
+    "startHour": 20.5,
+    "cycleDurationSeconds": 180,
+    "headlightsMode": "auto",
+    "headlightAutoThreshold": 0.35,
+    "headlightsInRain": true,
+    "headlightBeamIntensity": 1.15,
+    "overcastDayBrightness": 1,
+    "duskColorStrength": 1.05,
+    "nightDarkness": 1
+  },
+  "weather": {
+    "mode": "auto",
+    "autoCycleSeconds": 95,
+    "rainIntensity": 0.72,
+    "cloudCover": 0.84,
+    "fogDensity": 0.56,
+    "roadWetness": 0.24,
+    "rainMaxWetness": 0.94,
+    "windshieldRain": 0.82,
+    "rainStreakDensity": 1,
+    "windStrength": 0.35,
+    "wipersMode": "off",
+    "lightningEnabled": true,
+    "lightningFrequency": 1,
+    "thunderVolume": 1
+  },
+  "scenarios": {
+    "initialScenario": "bridge",
+    "lockCurrentScenario": false,
+    "biomeLengthMeters": 780,
+    "transitionLengthMeters": 160,
+    "sequence": [
+      "bridge",
+      "treeAvenue",
+      "powerlineHighway",
+      "townStreet",
+      "downtown",
+      "mistyCountryRoad",
+      "poppyField",
+      "pylonSteppe",
+      "sunsetStreet",
+      "urbanRail"
+    ],
+    "bridge": {
+      "cableLightIntensity": 1,
+      "cableLightSize": 1,
+      "streetLampIntensity": 1,
+      "fogBankBrightness": 1.15
+    },
+    "treeAvenue": {
+      "treeDensity": 1,
+      "treeScale": 1,
+      "trafficLightGlow": 1,
+      "duskOrangeCloud": 1,
+      "allowOncomingTraffic": true
+    },
+    "powerlineHighway": {
+      "treeDensity": 1,
+      "powerlineSpanDensity": 1,
+      "lampIntensity": 1,
+      "allowOncomingTraffic": false
+    },
+    "townStreet": {
+      "buildingDensity": 1,
+      "poleDensity": 1,
+      "windowGlow": 1,
+      "allowOncomingTraffic": true
+    },
+    "downtown": {
+      "skyscraperDensity": 1,
+      "skyscraperHeight": 1,
+      "neonSignGlow": 1,
+      "windowGlow": 1,
+      "urbanTrafficBoost": 1.45,
+      "allowOncomingTraffic": true
+    },
+    "poppyField": {
+      "flowerDensity": 1,
+      "flowerBendRadius": 1.95,
+      "flowerBendStrength": 1.25,
+      "walkFieldDepth": 34,
+      "pinkCloudIntensity": 1,
+      "countryTraffic": 0.15,
+      "allowOncomingTraffic": false
+    },
+    "mistyCountryRoad": {
+      "monochromeStrength": 1,
+      "fogIntensity": 1,
+      "propDensity": 1,
+      "silhouettesEnabled": true
+    },
+    "sunsetStreet": {
+      "houseDensity": 1,
+      "poleSpacingMeters": 42,
+      "allowOncomingTraffic": true
+    },
+    "urbanRail": {
+      "towerDensity": 1,
+      "trainEnabled": true,
+      "allowOncomingTraffic": true
+    },
+    "pylonSteppe": {
+      "monochromeStrength": 1,
+      "oliveSepiaTint": 1,
+      "pylonDensity": 1,
+      "skyStreaks": 1
+    }
+  },
+  "physics": {
+    "initialSpeedMph": 76,
+    "maxSpeedMph": 140,
+    "reverseMaxMph": 24,
+    "accelerationPower": 12.5,
+    "brakingPower": 18.5,
+    "coastDrag": 0.18,
+    "steerSensitivity": 6.5,
+    "steerReturnRate": 8.5,
+    "maxHeadingAngleDeg": 13.8,
+    "wheelMaxTurnDeg": 62,
+    "suspensionPitchStrength": 1,
+    "suspensionRollStrength": 1,
+    "roadBobIntensity": 1,
+    "collisionShake": 1,
+    "walkSpeedMps": 4.8,
+    "walkEyeHeight": 1.66,
+    "doorTransitionSeconds": 1.15
+  },
+  "camera": {
+    "fov": 54,
+    "yawOffsetDeg": 2.98,
+    "pitchOffsetDeg": 0.69,
+    "eyeHeight": 1.24
+  },
+  "cockpit": {
+    "wheelScale": 1,
+    "wheelPosX": 0.048,
+    "wheelPosY": -0.176,
+    "wheelPosZ": -0.44,
+    "handGripAngleDeg": 126,
+    "gaugeBrightness": 1,
+    "spokeAccentIntensity": 1,
+    "cabinAmbient": 0.85,
+    "windshieldBounce": 1.35,
+    "windshieldHazeOpacity": 0.72
+  },
+  "optics": {
+    "renderScale": 1,
+    "cockpitBlurPasses": 4,
+    "cockpitBlurSpread": 1.52,
+    "worldSoftness": 0.72,
+    "bloomThreshold": 0.36,
+    "bloomIntensity": 0.62,
+    "halationWarmth": 1,
+    "barrelDistortion": 0.022,
+    "chromaticAberration": 0.0028,
+    "vignetteStrength": 0.18
+  },
+  "filmGrade": {
+    "exposure": 1.35,
+    "shadowLiftColor": "#271a0d",
+    "midtoneTintColor": "#c9ffd0",
+    "midtoneSageStrength": 0.76,
+    "highlightWarmth": 0.5,
+    "grainShadowIntensity": 0.05,
+    "grainHighlightIntensity": 0.025,
+    "grainFps": 24
+  },
+  "world": {
+    "mode": "procedural",
+    "chunkSizeMeters": 120,
+    "chunkRadius": 4,
+    "sandboxRadius": 2,
+    "sandboxSeed": 2026,
+    "sandboxScenery": "classic",
+    "sandboxSceneryRevision": 4,
+    "cableLightIntensity": 1,
+    "cableLightSize": 1,
+    "streetLampIntensity": 1,
+    "streetLampHaloScale": 1,
+    "fogBankBrightness": 1.15,
+    "skyDarkness": 1,
+    "asphaltBrightness": 1,
+    "headlightStrength": 0.62,
+    "headlightRange": 0.022,
+    "roadMistDensity": 0.68,
+    "trafficSignalsEnabled": true,
+    "trafficSignalCycleSeconds": 30,
+    "trafficDensity": 11,
+    "trafficMinSpeedMph": 60,
+    "trafficMaxSpeedMph": 84,
+    "taillightGlow": 0.92,
+    "roadSignsEnabled": true,
+    "roadSignSpacingMeters": 440,
+    "curveIntensity": 1,
+    "elevationIntensity": 1
+  },
+  "backdropPool": {
+    "enabled": true,
+    "lateralExtentMeters": 240,
+    "farSightMeters": 1020,
+    "terrainReliefHeight": 9.5,
+    "cityFillDensity": 1,
+    "forestFillDensity": 1,
+    "distantLightsIntensity": 1,
+    "waterReflectionStrength": 1
+  },
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.08,
+    "engineVolume": 1,
+    "windVolume": 1,
+    "rainVolume": 0.9,
+    "musicVolume": 0.72,
+    "npcVoiceVolume": 0.95
+  },
+  "npcAi": {
+    "enabled": true,
+    "density": 1.2,
+    "splatPointScale": 1,
+    "splatSoftness": 1,
+    "walkSpeedMps": 1.35,
+    "hostilityRadius": 18,
+    "panicSpeedMult": 2.4,
+    "hostileBehavior": "retaliate_flee",
+    "talkRadius": 8.5,
+    "approvalAudioEnabled": true,
+    "hostileAudioEnabled": true,
+    "allowPlayerSidearm": true
+  },
+  "nuke": {
+    "enabled": true,
+    "triggerSeconds": 60,
+    "horizonDistanceMeters": 1400,
+    "flashIntensity": 1,
+    "mushroomScale": 1,
+    "shockwaveSpeed": 1,
+    "audioEnabled": true
+  }
+}

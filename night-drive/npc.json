@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "local",
+      "name": "Residente",
+      "weight": 1,
+      "figure": {
+        "height": 1,
+        "width": 1,
+        "coat": "#384048",
+        "pants": "#21242b",
+        "skin": "#8f6b57",
+        "hair": "#1f1a14",
+        "accent": "#753d33"
+      },
+      "animation": {
+        "stride": 1,
+        "armSwing": 1,
+        "tempo": 1
+      },
+      "behavior": {
+        "speedMultiplier": 1,
+        "hostilityRadiusMultiplier": 1,
+        "talkRadiusMultiplier": 1,
+        "panicMultiplier": 1,
+        "hostileBehavior": "inherit",
+        "reactToWeapons": true,
+        "reactToCars": true,
+        "friendly": true,
+        "pitch": 1
+      }
+    },
+    {
+      "id": "commuter",
+      "name": "Viajero nocturno",
+      "weight": 1,
+      "figure": {
+        "height": 1,
+        "width": 1,
+        "coat": "#292e38",
+        "pants": "#1a1c24",
+        "skin": "#85614d",
+        "hair": "#14120f",
+        "accent": "#475761"
+      },
+      "animation": {
+        "stride": 1,
+        "armSwing": 1,
+        "tempo": 1.08
+      },
+      "behavior": {
+        "speedMultiplier": 1,
+        "hostilityRadiusMultiplier": 1,
+        "talkRadiusMultiplier": 1,
+        "panicMultiplier": 1,
+        "hostileBehavior": "inherit",
+        "reactToWeapons": true,
+        "reactToCars": true,
+        "friendly": true,
+        "pitch": 0.92
+      }
+    },
+    {
+      "id": "guard",
+      "name": "Seguridad",
+      "weight": 1,
+      "figure": {
+        "height": 1,
+        "width": 1.1,
+        "coat": "#24302b",
+        "pants": "#171c1a",
+        "skin": "#7a5945",
+        "hair": "#171412",
+        "accent": "#8a7033"
+      },
+      "animation": {
+        "stride": 1,
+        "armSwing": 1,
+        "tempo": 1
+      },
+      "behavior": {
+        "speedMultiplier": 1,
+        "hostilityRadiusMultiplier": 1,
+        "talkRadiusMultiplier": 1,
+        "panicMultiplier": 1,
+        "hostileBehavior": "confront",
+        "reactToWeapons": true,
+        "reactToCars": true,
+        "friendly": true,
+        "pitch": 0.84
+      }
+    },
+    {
+      "id": "nightwalker",
+      "name": "Caminante nocturno",
+      "weight": 1,
+      "figure": {
+        "height": 1,
+        "width": 1,
+        "coat": "#4d2e33",
+        "pants": "#1f1f24",
+        "skin": "#94705e",
+        "hair": "#33241a",
+        "accent": "#7a7557"
+      },
+      "animation": {
+        "stride": 1,
+        "armSwing": 1,
+        "tempo": 1
+      },
+      "behavior": {
+        "speedMultiplier": 1,
+        "hostilityRadiusMultiplier": 1,
+        "talkRadiusMultiplier": 1,
+        "panicMultiplier": 1,
+        "hostileBehavior": "inherit",
+        "reactToWeapons": true,
+        "reactToCars": true,
+        "friendly": true,
+        "pitch": 1.18
+      }
+    }
+  ]
+}
